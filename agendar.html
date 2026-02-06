@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Novo Agendamento</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+  <link rel="icon" type="image/png" sizes="32x32"
+        href="{{ url_for('static', filename='Logotipo futurista da PHS Systems.png') }}">
+  <!-- Android -->
+  <link rel="icon" sizes="192x192"
+        href="{{ url_for('static', filename='Logotipo futurista da PHS Systems.png') }}">
+  <!-- iOS -->
+  <link rel="apple-touch-icon" sizes="180x180"
+        href="{{ url_for('static', filename='Logotipo futurista da PHS Systems.png') }}">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* melhora toque no mobile */
+    .tap { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+
+<body class="bg-gray-50 text-gray-900">
+
+  <header class="sticky top-0 z-40 border-b border-blue-900/10">
+    <div class="bg-gradient-to-r from-sky-400 via-blue-600 to-indigo-800 text-white">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3 justify-between">
+        <div class="min-w-0">
+          <div class="text-lg sm:text-xl font-black leading-tight">Novo Agendamento</div>
+          <div class="text-xs sm:text-sm text-white/85 font-semibold truncate">
+            Escolha o serviço, dia e horário
+          </div>
+        </div>
+
+        <a href="{{ url_for('escolher_barbeiro') }}"
+           class="tap shrink-0 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition text-sm font-extrabold">
+          ← Voltar
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 pb-28 lg:pb-6 space-y-4">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="flash-container" class="no-print space-y-2 mb-4">
+      {% for category, message in messages %}
+        {% set color = 'bg-blue-50 text-blue-800 border-blue-200' %}
+        {% if category in ['danger','error'] %}{% set color = 'bg-red-50 text-red-800 border-red-200' %}{% endif %}
+        {% if category in ['success'] %}{% set color = 'bg-green-50 text-green-800 border-green-200' %}{% endif %}
+
+        <div class="flash-item border rounded-2xl px-4 py-3 {{ color }} font-semibold transition-opacity duration-500">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+
+    <form id="formAgendar" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- SERVIÇOS/bar -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black">Serviços</h2>
+            <p class="text-sm text-gray-500 font-semibold mt-1">Selecione um ou mais</p>
+          </div>
+
+          <div class="text-right">
+            <div class="text-xs font-extrabold text-gray-500 uppercase">Barbeiro</div>
+            <div class="font-black text-gray-900 leading-tight">{{ barbeiro_nome or "—" }}</div>
+          </div>
+        </div>
+
+        <div class="mt-4 space-y-3">
+          {% if servicos_disponiveis %}
+            {% for s in servicos_disponiveis %}
+              {% set checked = (s.id in servicos_sel) %}
+              <label class="tap group flex items-center gap-3 p-3 rounded-2xl border border-gray-200 hover:border-blue-300 hover:bg-blue-50/40 transition cursor-pointer">
+                <input type="checkbox"
+                       name="servicos"
+                       value="{{ s.id }}"
+                       class="w-5 h-5 accent-blue-600"
+                       {% if checked %}checked{% endif %}
+                       onchange="onServicosChange()">
+
+                <div class="flex-1 min-w-0">
+                  <div class="font-black text-gray-900 truncate">
+                    {{ s.nome }}
+                  </div>
+
+                  <div class="mt-0.5 flex items-center gap-2 text-xs text-gray-600 font-semibold">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200">
+                      {{ s.duracao_min }} min
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200">
+                      R$ {{ "%.2f"|format(s.preco) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="text-gray-400 group-hover:text-blue-600 transition font-black">+</div>
+              </label>
+            {% endfor %}
+          {% else %}
+            <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 text-gray-700 font-semibold">
+              Nenhum serviço disponível para este barbeiro.
+            </div>
+          {% endif %}
+        </div>
+
+
+        <div class="mt-5 p-4 rounded-2xl bg-gray-50 border border-gray-200">
+          <div class="text-xs font-extrabold tracking-wide text-gray-500 uppercase">Resumo</div>
+
+          <div class="mt-2 text-sm font-semibold text-gray-700">
+            <span class="text-gray-500 font-bold">Serviços:</span>
+            <span class="font-black text-gray-900">{{ descricao_sel or "—" }}</span>
+          </div>
+
+          <div class="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-gray-700">
+            <span class="px-3 py-1 rounded-full bg-white border border-gray-200">
+              <span class="text-gray-500 font-bold">Duração:</span>
+              <span class="font-black text-gray-900">{{ duracao_total }} min</span>
+            </span>
+
+            <span class="px-3 py-1 rounded-full bg-white border border-gray-200">
+              <span class="text-gray-500 font-bold">Valor:</span>
+              <span class="font-black text-gray-900">R$ {{ "%.2f"|format(valor_total) }}</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black">Escolha o dia</h2>
+            <p class="text-sm text-gray-500 font-semibold mt-1">Próximos 7 dias</p>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2 text-xs font-bold text-gray-500">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Selecionado</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-gray-300"></span> Indisponível</span>
+          </div>
+        </div>
+
+        <input type="hidden" name="data" id="dataEscolhida">
+        <input type="hidden" name="hora" id="horaEscolhida">
+
+        {% set dias_pt = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"] %}
+
+
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+          {% for d in agenda %}
+            {% set iso = d.data.strftime('%Y-%m-%d') %}
+            {% set sem = dias_pt[d.data.weekday()] %}
+            {% set hoje_iso = (hoje.strftime('%Y-%m-%d') if hoje else '') %}
+            {% set e_hoje = (iso == hoje_iso) %}
+            {% set sem_vagas = d.horarios|length == 0 %}
+
+            <button type="button"
+                    class="tap dia-btn p-3 rounded-2xl border text-left transition relative overflow-hidden
+                           {% if sem_vagas %}
+                             bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed
+                           {% else %}
+                             bg-white border-gray-300 hover:bg-blue-50 hover:border-blue-300
+                           {% endif %}"
+                    data-iso="{{ iso }}"
+                    {% if sem_vagas %}disabled{% endif %}
+                    onclick="selecionarDia('{{ iso }}', this)">
+
+              <div class="text-[11px] font-extrabold uppercase">
+                {% if e_hoje %}Hoje{% else %}{{ d.data.strftime('%d/%m') }}{% endif %}
+              </div>
+
+              <div class="mt-1 text-base font-black">{{ sem }}</div>
+
+              <div class="mt-1 text-[11px] font-bold">
+                {% if sem_vagas %}Sem vagas{% else %}{{ d.horarios|length }} horários{% endif %}
+              </div>
+            </button>
+          {% endfor %}
+        </div>
+
+        <!-- Horários -->
+        <div id="boxHorarios" class="hidden mt-6">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black">Horários disponíveis</h3>
+            <div id="labelDiaEscolhido" class="text-xs font-bold text-gray-500">—</div>
+          </div>
+
+
+          <div id="horariosGrid" class="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2"></div>
+
+          <div id="semHorarios" class="hidden mt-3 text-sm text-gray-600 font-semibold">
+            Não há horários livres neste dia.
+          </div>
+        </div>
+
+        <!-- Resumo + Botão -->
+        <div class="mt-6 p-4 rounded-2xl bg-gray-50 border border-gray-200">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+            <div class="col-span-2 md:col-span-1">
+              <div class="text-xs font-extrabold uppercase text-gray-500">Serviços</div>
+              <div class="font-black leading-snug">{{ descricao_sel or "—" }}</div>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold uppercase text-gray-500">Barbeiro</div>
+              <div class="font-black">{{ barbeiro_nome or "—" }}</div>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold uppercase text-gray-500">Dia</div>
+              <div id="resumoData" class="font-black">—</div>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold uppercase text-gray-500">Horário</div>
+              <div id="resumoHora" class="font-black">—</div>
+            </div>
+          </div>
+
+
+          <button id="btnAgendar"
+                  disabled
+                  class="hidden lg:block mt-4 w-full px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black
+                         disabled:opacity-40 disabled:cursor-not-allowed transition">
+            Confirmar Agendamento
+          </button>
+        </div>
+      </section>
+
+
+      <div class="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white/90 backdrop-blur">
+        <div class="max-w-6xl mx-auto px-4 py-3">
+          <button id="btnAgendarMobile"
+                  type="submit"
+                  disabled
+                  class="tap w-full px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black
+                         disabled:opacity-40 disabled:cursor-not-allowed transition">
+            Confirmar Agendamento
+          </button>
+          <div class="mt-2 text-[11px] text-gray-500 font-semibold">
+            Selecione os serviços primeiro,depois o dia e horário.
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </main>
+
+  <script>
+
+    const AGENDA = {
+      {% for d in agenda %}
+        "{{ d.data.strftime('%Y-%m-%d') }}": [
+          {% for h in d.horarios %}
+            "{{ h.strftime('%H:%M') }}"{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]{% if not loop.last %},{% endif %}
+      {% endfor %}
+    };
+
+    function onServicosChange() {
+      const checks = [...document.querySelectorAll("input[name='servicos']:checked")];
+      const params = new URLSearchParams();
+      checks.forEach(c => params.append("servicos", c.value));
+      window.location.href = `/agendar/{{ barbeiro_id }}?` + params.toString();
+    }
+
+    function selecionarDia(dataISO, btn) {
+      document.querySelectorAll(".dia-btn").forEach(b => {
+        b.classList.remove("bg-blue-600","text-white","border-blue-600");
+        if (!b.disabled) {
+          b.classList.add("bg-white");
+          b.classList.remove("text-white");
+        }
+      });
+
+      btn.classList.add("bg-blue-600","text-white","border-blue-600");
+
+      document.getElementById("dataEscolhida").value = dataISO;
+
+      const [y,m,d] = dataISO.split("-");
+      document.getElementById("resumoData").textContent = `${d}/${m}/${y}`;
+      document.getElementById("labelDiaEscolhido").textContent = `${d}/${m}/${y}`;
+
+      document.getElementById("horaEscolhida").value = "";
+      document.getElementById("resumoHora").textContent = "—";
+
+      const horarios = AGENDA[dataISO] || [];
+      const grid = document.getElementById("horariosGrid");
+      const box = document.getElementById("boxHorarios");
+      const sem = document.getElementById("semHorarios");
+
+      box.classList.remove("hidden");
+      grid.innerHTML = "";
+      sem.classList.add("hidden");
+
+      if (!horarios.length) {
+        sem.classList.remove("hidden");
+        validar();
+        return;
+      }
+
+      horarios.forEach(h => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = h;
+        b.className =
+          "tap hora-btn px-3 py-2 rounded-xl border border-gray-300 hover:bg-blue-50 hover:border-blue-300 " +
+          "font-extrabold text-sm transition";
+        b.onclick = () => selecionarHora(h, b);
+        grid.appendChild(b);
+      });
+
+      validar();
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function selecionarHora(h, btn) {
+      document.querySelectorAll(".hora-btn").forEach(b => {
+        b.classList.remove("bg-blue-600","text-white","border-blue-600");
+      });
+      btn.classList.add("bg-blue-600","text-white","border-blue-600");
+      document.getElementById("horaEscolhida").value = h;
+      document.getElementById("resumoHora").textContent = h;
+      validar();
+    }
+
+    function validar() {
+      const ok =
+        document.querySelectorAll("input[name='servicos']:checked").length > 0 &&
+        document.getElementById("dataEscolhida").value &&
+        document.getElementById("horaEscolhida").value;
+
+      const btnDesktop = document.getElementById("btnAgendar");
+      const btnMobile = document.getElementById("btnAgendarMobile");
+
+      if (btnDesktop) btnDesktop.disabled = !ok;
+      if (btnMobile) btnMobile.disabled = !ok;
+    }
+
+
+    validar();
+
+  // tempo flash
+  (function () {
+    const container = document.getElementById("flash-container");
+    if (!container) return;
+
+    const items = container.querySelectorAll(".flash-item");
+    if (!items.length) return;
+
+    setTimeout(() => {
+      items.forEach(el => el.classList.add("opacity-0"));
+      setTimeout(() => container.remove(), 600); // espera a animação acabar
+    }, 3000);
+  })();
+
+
+  </script>
+</body>
+</html>
+
